@@ -892,12 +892,28 @@ class StackPanel {
       if (!e.target.closest(".mgk-presetwrap")) this.closePresetMenu();
       if (!e.target.closest(".mgk-popmenu, .mgk-popanchor")) this.closePop();
     });
-    this.root.addEventListener("keydown", (e) => {
-      if (!(e.ctrlKey || e.metaKey) || e.key !== "Enter") return;
+    this.root.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
       const t = e.target;
-      if (t && (t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "SELECT"
-                || (t.tagName === "INPUT" && !/^(checkbox|radio|button|range)$/i.test(t.type || "")))) return;
-      e.preventDefault(); e.stopPropagation(); app.queuePrompt?.();
+      if (t && (t.tagName === "BUTTON" || t.closest("label.mgk-sw") || t.closest("[role='button']")
+                || (t.tagName === "INPUT" && /^(checkbox|radio)$/i.test(t.type || "")))) e.preventDefault();
+    }, true);
+    this.root.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented || e.isComposing) return;
+      const t = e.target;
+      if (!t || t === this.root) return;
+      if (t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "SELECT"
+          || (t.tagName === "INPUT" && !/^(checkbox|radio|button|range)$/i.test(t.type || ""))) return;
+      if ((e.key === "Enter" || e.key === " ") && (t.tagName === "BUTTON"
+          || (t.tagName === "INPUT" && /^(checkbox|radio|button)$/i.test(t.type || "")))) return;
+      const cv = app.canvas?.canvas;
+      if (!cv) return;
+      e.preventDefault();
+      e.stopPropagation();
+      cv.dispatchEvent(new KeyboardEvent("keydown", {
+        key: e.key, code: e.code, bubbles: true, cancelable: true,
+        ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey,
+      }));
     });
     // A press anywhere outside the panel — the canvas included, which
     // never bubbles to the panel — closes every menu it owns.

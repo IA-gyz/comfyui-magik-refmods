@@ -410,6 +410,13 @@ def load_look(item):
 MIN_VOICE_SECONDS = 0.5
 
 
+def _wants_voice(item):
+    kind = item.get("kind")
+    if kind == "audio":
+        return True
+    return kind == "video" and bool(item.get("has_audio")) and (item.get("audio_mode") or "paired") != "off"
+
+
 def load_voice(item):
     """AUDIO for an audio item, or a clip's soundtrack unless switched off.
     Says what it decoded, and refuses a sliver: a voice a few samples long
@@ -418,7 +425,7 @@ def load_voice(item):
     kind, (start, end) = item.get("kind"), _trim(item)
     if kind == "audio":
         voice = media_io.load_audio(item["file"], start=start, end=end)
-    elif kind == "video" and item.get("has_audio") and (item.get("audio_mode") or "paired") != "off":
+    elif _wants_voice(item):
         voice = media_io.extract_audio(item["file"], start=start, end=end)
     else:
         return None
@@ -543,6 +550,8 @@ class MagikRefModCreate:
         if audio is not None:
             voice, voice_cap = audio, audio_max_seconds
         else:
+            if audio_vae is None and any(_wants_voice(it) for it in items):
+                raise ValueError("Connect the MiniMax H3 audio VAE to 'audio_vae' to encode the voice.")
             # a trimmed voice keeps its whole trim; Voice seconds limits the others
             voices = [(v, any(_trim(it))) for it, v in ((it, load_voice(it)) for it in items) if v is not None] \
                 if audio_vae is not None else []

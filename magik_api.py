@@ -43,6 +43,12 @@ IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v", ".mpg", ".mpeg"}
 AUDIO_EXT = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".opus"}
 
+MAX_UPLOAD_BYTES = 2 << 30
+
+
+class _TooLarge(Exception):
+    pass
+
 
 def kind_for(name):
     ext = os.path.splitext(name)[1].lower()
@@ -394,6 +400,8 @@ if PromptServer is not None and web is not None:
                     if not chunk:
                         break
                     size += len(chunk)
+                    if size > MAX_UPLOAD_BYTES:
+                        raise _TooLarge
                     fh.write(chunk)
             # the same media again keeps the one copy already here, like the input folder
             name = await asyncio.to_thread(_same_file, directory, part, size, kind, _safe(original))
@@ -402,6 +410,11 @@ if PromptServer is not None and web is not None:
             else:
                 name = _unique(directory, _safe(original))
                 os.replace(part, os.path.join(directory, name))
+        except _TooLarge:
+            if os.path.exists(part):
+                os.remove(part)
+            return web.json_response(
+                {"error": f"file over {MAX_UPLOAD_BYTES // (1 << 30)} GiB not accepted"}, status=413)
         except Exception as exc:
             if os.path.exists(part):
                 os.remove(part)

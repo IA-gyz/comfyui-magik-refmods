@@ -40,16 +40,19 @@ def vae_tag(vae):
     if vae is None:
         return None
     model = vae.first_stage_model
-    tag = _vae_tags.get(id(model))
-    if tag is None:
-        parts = [type(model).__name__]
-        for name, t in model.state_dict().items():
-            if torch.is_tensor(t) and t.numel():
-                sample = t.reshape(-1)[:4096].float()
-                parts.append(f"{name}:{tuple(t.shape)}:{t.dtype}:{float(sample.sum()):.6g}")
-                break
-        tag = "|".join(parts)
-        _vae_tags[id(model)] = tag
+    entry = _vae_tags.get(id(model))
+    if entry is not None and entry[1] is model:
+        return entry[0]
+    parts = [type(model).__name__]
+    tensors = [(n, t) for n, t in model.state_dict().items()
+               if torch.is_tensor(t) and t.numel()]
+    parts.append(f"params:{sum(t.numel() for _n, t in tensors)}")
+    step = max(1, len(tensors) // 8)
+    for name, t in tensors[::step][:8]:
+        sample = t.reshape(-1)[:4096].float()
+        parts.append(f"{name}:{tuple(t.shape)}:{t.dtype}:{float(sample.sum()):.6g}")
+    tag = "|".join(parts)
+    _vae_tags[id(model)] = (tag, model)
     return tag
 
 

@@ -892,6 +892,13 @@ class StackPanel {
       if (!e.target.closest(".mgk-presetwrap")) this.closePresetMenu();
       if (!e.target.closest(".mgk-popmenu, .mgk-popanchor")) this.closePop();
     });
+    this.root.addEventListener("keydown", (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key !== "Enter") return;
+      const t = e.target;
+      if (t && (t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "SELECT"
+                || (t.tagName === "INPUT" && !/^(checkbox|radio|button|range)$/i.test(t.type || "")))) return;
+      e.preventDefault(); e.stopPropagation(); app.queuePrompt?.();
+    });
     // A press anywhere outside the panel — the canvas included, which
     // never bubbles to the panel — closes every menu it owns.
     this._outside = (e) => {
@@ -1107,7 +1114,15 @@ class StackPanel {
         el("label", { class: "mgk-sw", title: p.on === false ? "Off: sends nothing" : "On",
           onmousedown: (e) => { if (e.button === 0) e.preventDefault(); } },
           el("input", { type: "checkbox", checked: p.on !== false,
-            onchange: (e) => { p.on = e.target.checked; this.write(); this.render(); } }),
+            onmousedown: (e) => { if (e.button === 0) { e.preventDefault(); this._swPointer = true; } },
+            onchange: (e) => {
+              p.on = e.target.checked; this.write(); this.render();
+              if (this._swPointer) {
+                this._swPointer = false;
+                document.activeElement?.blur?.();
+                app.canvas?.canvas?.focus?.();
+              }
+            } }),
           el("span")),
         el("button", { class: "mgk-more mgk-popanchor",
           title: `RefMod ${i + 1} of ${this.state.picks.length} in this stack · strength and copies, details`,

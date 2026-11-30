@@ -1,0 +1,19 @@
+[project]
+name = "comfyui-magik-refmods"
+version = "1.0.0"
+description = "Standalone MiniMax H3 RefMod pack: create, save, select and apply saved references (characters, places, voices) from a thumbnail library. Minimal variant — no media loader, no SAM masking, no masked-clip editing."
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+classifiers = [
+    "Operating System :: OS Independent",
+]
+
+# PyAV is only needed for reference videos; images and audio work without it.
+# Left unpinned to avoid clashing with other packs that pin their own version.
+dependencies = [
+    "av",
+]
+
+[tool.comfy]
+DisplayName = "Magik RefMods"
+requires-comfyui = ">=0.30.0"

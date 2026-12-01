@@ -7,6 +7,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 
 export const STACK_NAME = "MagikRefModStack";
+export const STACK_NAMES = new Set(["MagikRefModStack", "MagikRefModMegaStack", "MagikRefModJumboStack"]);
 export const ENCODE_NAMES = new Set(["MagikRefModTextEncode"]);
 export const MAX_WEIGHT = 10;
 export const MAX_COPIES = 10;
@@ -15,9 +16,11 @@ export const KIND = {
   video: { label: "Video", cls: "vid", short: "VID" },
   audio: { label: "Audio", cls: "aud", short: "AUD" },
 };
-/* The node holds twelve fixed slots and one fixed size. Adding or removing
-   RefMods never resizes it: only the Size control or the resize handle do. */
-const SLOTS = 12;
+/* The node holds a fixed number of slots and one fixed size. Adding or
+   removing RefMods never resizes it: only the Size control or the resize
+   handle do. The stack variants differ only in how many slots they hold. */
+const STACK_SLOTS = { MagikRefModStack: 12, MagikRefModMegaStack: 30, MagikRefModJumboStack: 50 };
+const SLOTS = STACK_SLOTS.MagikRefModStack;
 const NODE_W = 600;
 const PANEL_H = 620;
 
@@ -311,7 +314,7 @@ function chainOf(node) {
   const up = [];
   let n = stackAbove(node), guard = 0, partial = false;
   while (n && guard++ < 32) {
-    if (n.type !== STACK_NAME) { partial = true; break; }
+    if (!STACK_NAMES.has(n.type)) { partial = true; break; }
     up.unshift(n);
     n = stackAbove(n);
   }
@@ -320,7 +323,7 @@ function chainOf(node) {
   guard = 0;
   while (cur && guard++ < 32) {
     const slot = (cur.outputs || []).findIndex((o) => o.name === "mods");
-    const next = slot < 0 ? null : outputTargets(cur, slot).find((t) => t?.type === STACK_NAME);
+    const next = slot < 0 ? null : outputTargets(cur, slot).find((t) => t && STACK_NAMES.has(t.type));
     if (!next || down.includes(next)) break;
     down.push(next);
     cur = next;
@@ -548,6 +551,8 @@ const CSS = `
   text-align:center;border-radius:4px;padding:1px 0;border:1px solid;line-height:1.2;}
 .mgk-kind.pic{color:#e0a94c;border-color:#8a6a2c;} .mgk-kind.vid{color:#4cc3e0;border-color:#2c6f81;}
 .mgk-kind.aud{color:#b48ce8;border-color:#5d4a86;}
+button.mgk-kind{background:transparent;cursor:pointer;}
+.mgk-kind.off{opacity:.45;text-decoration:line-through;}
 .mgk-chtag{font-family:ui-monospace,monospace;font-size:calc(10px * var(--magik-fs, 1));white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis;min-width:0;}
 .mgk-tag{font-family:ui-monospace,monospace;}
@@ -873,6 +878,7 @@ function fixUids(picks) {
 class StackPanel {
   constructor(node) {
     this.node = node;
+    this.slots = STACK_SLOTS[node.type] || SLOTS;
     this.state = readStack(node);
     const renumbered = fixUids(this.state.picks);
     injectCSS();
@@ -958,8 +964,8 @@ class StackPanel {
 
   /** Add a library item. Both channels start at weight 1. */
   add(item) {
-    if (this.state.picks.length >= SLOTS) {
-      toast(`All ${SLOTS} slots are full — remove a RefMod first`, 4000);
+    if (this.state.picks.length >= this.slots) {
+      toast(`All ${this.slots} slots are full — remove a RefMod first`, 4000);
       return;
     }
     const chan = (c) => c ? { file: c.file, kind: c.kind, tokens: c.tokens || 0,
@@ -1035,7 +1041,7 @@ class StackPanel {
       title: focused.title || "" } : null;
 
     const cards = [];
-    for (let i = 0; i < SLOTS; i++) cards.push(i < picks.length ? this.card(picks[i], i, own) : this.emptySlot(i));
+    for (let i = 0; i < this.slots; i++) cards.push(i < picks.length ? this.card(picks[i], i, own) : this.emptySlot(i));
 
     setChildren(this.root,
       this.toolbar(picks, tokens, budget, chain),
@@ -1066,7 +1072,7 @@ class StackPanel {
         onclick: () => openLibrary(this, { tab: "create" }) }, "Create…"),
       el("button", { class: "mgk-btn", title: "Re-read the RefMod folder", onclick: () => this.refresh() }, "Refresh"),
       el("span", { class: "mgk-grow" }),
-      el("span", { class: "mgk-count", title: "RefMods in this node's slots" }, `${picks.length} / ${SLOTS}`),
+      el("span", { class: "mgk-count", title: "RefMods in this node's slots" }, `${picks.length} / ${this.slots}`),
       el("span", { class: "mgk-count" + (over ? " over" : ""),
         title: over ? `Over the ${fmt(budget)}-token limit` : "Reference tokens this node adds, copies included" },
         `${fmt(tokens)} tok`),
@@ -1265,7 +1271,11 @@ class StackPanel {
       ctl = el("span", { class: "mgk-ctl" }, range, num);
     }
     return el("div", { class: `mgk-chrow ${key === "audio" ? "aud" : k.cls}`, dataset: { ch: key } },
-      el("span", { class: `mgk-kind ${k.cls}` }, key === "audio" ? "AUD" : k.short),
+      el("button", { class: `mgk-kind ${k.cls}` + (p.names === false ? " off" : ""), type: "button",
+        title: p.names === false ? "Off: this card's name stays out of the Names output"
+                                 : "On: this card's name goes to the Names output - click to hide it",
+        onclick: (e) => { e.stopPropagation(); p.names = p.names === false; this.write(); this.render(); } },
+        key === "audio" ? "AUD" : k.short),
       tag, ctl);
   }
 
@@ -1437,7 +1447,7 @@ class StackPanel {
     if (!name) return;
     try {
       const res = await refmodPresetApi("/load", { name });
-      const picks = (res.picks || []).slice(0, SLOTS).map((p) => ({ ...p, uid: ++StackPanel.seq, on: p.on !== false }));
+      const picks = (res.picks || []).slice(0, this.slots).map((p) => ({ ...p, uid: ++StackPanel.seq, on: p.on !== false }));
       this.state.picks = picks;
       this.presetName = res.name;
       this.presetSnapshot = picksKey(picks);
@@ -3483,7 +3493,7 @@ app.registerExtension({
       };
       return;
     }
-    if (nodeData.name !== STACK_NAME) return;
+    if (!STACK_NAMES.has(nodeData.name)) return;
 
     const onNodeCreated = nodeType.prototype.onNodeCreated;
     nodeType.prototype.onNodeCreated = function () {

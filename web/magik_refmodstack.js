@@ -18,11 +18,16 @@ export const KIND = {
 };
 /* The node holds a fixed number of slots and one fixed size. Adding or
    removing RefMods never resizes it: only the Size control or the resize
-   handle do. The stack variants differ only in how many slots they hold. */
-const STACK_SLOTS = { MagikRefModStack: 12, MagikRefModMegaStack: 30, MagikRefModJumboStack: 50 };
-const SLOTS = STACK_SLOTS.MagikRefModStack;
+   handle do. The stack variants differ in slot count, grid columns and
+   panel height, so every card is visible with no scrollbar. */
+const STACK_VARIANTS = {
+  MagikRefModStack:     { slots: 12, cols: 2, panelH: 620 },
+  MagikRefModMegaStack: { slots: 30, cols: 5, panelH: 700 },
+  MagikRefModJumboStack:{ slots: 50, cols: 5, panelH: 1040 },
+};
+const SLOTS = STACK_VARIANTS.MagikRefModStack.slots;
 const NODE_W = 600;
-const PANEL_H = 620;
+const PANEL_H = STACK_VARIANTS.MagikRefModStack.panelH;
 
 /* Node, library window and text scale, remembered per user. */
 const STACK_SCALE_KEY = "magik.stackScale";
@@ -260,7 +265,8 @@ function sizeMenu(prefs, size, sizeLabel, note, commit) {
  *  the user dragged larger keeps its size; otherwise the size is exact. */
 function applyStackSize(node, factor, { growOnly = false } = {}) {
   const f = clampScale(factor);
-  const w = Math.round(NODE_W * f), h = Math.round(PANEL_H * f);
+  const v = STACK_VARIANTS[node?.type] || STACK_VARIANTS.MagikRefModStack;
+  const w = Math.round(NODE_W * f), h = Math.round(v.panelH * f);
   try {
     const widget = node._mmrWidget;
     if (widget) {
@@ -503,7 +509,8 @@ const CSS = `
 .mgk-chainpos{color:#9db4dc;}
 .mgk-dim{color:#6b7484;}
 .mgk-warn{color:#e3a64a;font-size:calc(10px * var(--magik-fs, 1));}
-/* the grid: twelve slots of one height, scrolling inside the fixed panel */
+/* the grid: every slot visible at once (columns set per stack variant),
+   scrolling only as a fallback inside the fixed panel */
 .mgk-slots{flex:1 1 auto;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;
   grid-auto-rows:minmax(calc(72px * var(--magik-fs, 1)), 1fr);gap:6px;align-content:stretch;padding-right:2px;}
 .mgk-slot{height:auto;min-height:calc(72px * var(--magik-fs, 1));display:flex;flex-direction:column;gap:calc(3px * var(--magik-fs, 1));background:#12151b;border:1px solid #2e3440;border-radius:6px;
@@ -878,7 +885,9 @@ function fixUids(picks) {
 class StackPanel {
   constructor(node) {
     this.node = node;
-    this.slots = STACK_SLOTS[node.type] || SLOTS;
+    const v = STACK_VARIANTS[node.type] || STACK_VARIANTS.MagikRefModStack;
+    this.slots = v.slots;
+    this.cols = v.cols;
     this.state = readStack(node);
     const renumbered = fixUids(this.state.picks);
     injectCSS();
@@ -1046,7 +1055,8 @@ class StackPanel {
     setChildren(this.root,
       this.toolbar(picks, tokens, budget, chain),
       this.presetRow(),
-      el("div", { class: "mgk-slots" }, cards),
+      el("div", { class: "mgk-slots",
+        style: { gridTemplateColumns: `repeat(${this.cols}, minmax(0, 1fr))` } }, cards),
       this.foot(all, chain, tokens, budget));
 
     const grid = this.root.querySelector(".mgk-slots");

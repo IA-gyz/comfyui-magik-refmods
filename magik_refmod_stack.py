@@ -516,7 +516,9 @@ class MagikRefModStack:
         "is strength, above 1 adds copies. Wire 'mods' to Magik RefMod Text "
         "Encode, Apply or Inspect. 'labels' lists the <Picture n> / <Video n> "
         "/ <Audio n> names Text Encode will assign; 'names' is the same "
-        "list as one string per label line. RefMod files are created "
+        "list as one string per label line. A card's kind badge (IMG/VID/AUD) "
+        "is a toggle: off, that card's name stays out of 'names' while its "
+        "mods are still sent. RefMod files are created "
         "with Magik RefMod Create."
     )
     RETURN_TYPES = ("MAGIK_REF_MODS", "STRING", "STRING")
@@ -578,6 +580,7 @@ class MagikRefModStack:
         picks, budget = parse_state(stack_state)
 
         rows = list(check_bundle(mods, "RefMod Stack"))
+        named = list(rows)   # rows whose names reach the Names output
         summary = []
         for pick in picks:
             for file, strengths in pick_channels(pick):
@@ -588,6 +591,8 @@ class MagikRefModStack:
                         "Open the library and pick it again.")
                 mod = load_cached(path[:-len(".safetensors")], split_member(file)[1])
                 rows.extend((mod, s) for s in strengths)
+                if pick.get("names") is not False:
+                    named.extend((mod, s) for s in strengths)
                 whole = sum(1 for s in strengths if s >= 1.0)
                 tail = [s for s in strengths if s < 1.0]
                 shape = (f"x{whole}" if whole else "") + \
@@ -605,11 +610,27 @@ class MagikRefModStack:
         print("[MagikRefModStack] " + (", ".join(summary) or "nothing picked")
               + f" ({total} tokens total"
               + (f", {upstream} upstream entries first)" if upstream else ")"))
-        return (rows, labels, label_names(rows))
+        return (rows, labels, label_names(named))
 
 
-NODE_CLASS_MAPPINGS = {"MagikRefModStack": MagikRefModStack}
-NODE_DISPLAY_NAME_MAPPINGS = {"MagikRefModStack": "Magik RefMod Stack"}
+class MagikRefModMegaStack(MagikRefModStack):
+    """Same node, 30 cards: the slot count lives in the frontend panel."""
+
+
+class MagikRefModJumboStack(MagikRefModStack):
+    """Same node, 50 cards: the slot count lives in the frontend panel."""
+
+
+NODE_CLASS_MAPPINGS = {
+    "MagikRefModStack": MagikRefModStack,
+    "MagikRefModMegaStack": MagikRefModMegaStack,
+    "MagikRefModJumboStack": MagikRefModJumboStack,
+}
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "MagikRefModStack": "Magik RefMod Stack",
+    "MagikRefModMegaStack": "Magik Refmod Mega Stack",
+    "MagikRefModJumboStack": "Magik Refmod Jumbo Stack",
+}
 
 
 # --------------------------------------------------------------------------

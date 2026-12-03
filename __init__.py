@@ -33,6 +33,13 @@ try:
 except Exception as exc:  # pragma: no cover
     print(f"[Magik] RefMod Edit unavailable: {exc}")
 
+try:
+    from . import magik_refmod_cover  # noqa: F401
+    NODE_CLASS_MAPPINGS.update(magik_refmod_cover.NODE_CLASS_MAPPINGS)
+    NODE_DISPLAY_NAME_MAPPINGS.update(magik_refmod_cover.NODE_DISPLAY_NAME_MAPPINGS)
+except Exception as exc:  # pragma: no cover
+    print(f"[Magik] RefMod Cover unavailable: {exc}")
+
 # Registers the token / upload / library / preset routes when running inside
 # ComfyUI. Import failures here must never take the nodes down with them.
 try:

@@ -41,6 +41,7 @@ Copy this folder into `ComfyUI/custom_nodes/` and restart. Requirements
 | **Magik Reference Map** | `magik_refmod_encode.py` | The labels the Text Encode will assign, without encoding — handy for an LLM prompt writer. |
 | **Magik RefMod Inspect** | `magik_refmod_inspect.py` | Decode a RefMod back into pictures / sound to see what the model is given. |
 | **Magik RefMod Edit** + **Magik RefMod Store Encoder Frames** | `magik_refmod_edit.py` | Reorder / drop / add stored frames, replace the voice, edit header fields; store encoder frames into older files so Text Encode runs faster. |
+| **Magik Refmod Set Cover Pic** | `magik_refmod_cover.py` | Save an image as a RefMod's cover (`<name>.png` beside the file, the card thumbnail). Takes a file name or a bundle entry; passes the bundle through. |
 
 ## Typical workflow
 

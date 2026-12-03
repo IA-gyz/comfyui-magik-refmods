@@ -8,7 +8,7 @@ RefMod Create's write_preview option produce). One image per RefMod file.
 Magik Refmod Set Cover Pic writes that sidecar from an IMAGE input, so a
 cover can come from anywhere in a workflow (a Load Image, a rendered frame,
 another RefMod inspected) instead of only from an upload. Magik Refmod
-Cover Pic reads it back as an IMAGE. Both take the RefMod either as a file
+Get Cover Pic reads it back as an IMAGE. Both take the RefMod either as a file
 name or as an entry of a bundle.
 """
 
@@ -133,7 +133,7 @@ class MagikRefModCoverPic:
         if file and file.strip():
             mod = _mod_for(file.strip().replace("\\", "/"))
         else:
-            rows = check_bundle(mods, "Magik Refmod Cover Pic")
+            rows = check_bundle(mods, "Magik Refmod Get Cover Pic")
             mod = rows[index][0]
         if mod.kind == "audio":
             raise ValueError(f"'{rel}' is a voice RefMod and has no cover picture; "
@@ -189,5 +189,5 @@ class MagikRefModSetCoverPic:
 
 NODE_CLASS_MAPPINGS = {"MagikRefModCoverPic": MagikRefModCoverPic,
                        "MagikRefModSetCoverPic": MagikRefModSetCoverPic}
-NODE_DISPLAY_NAME_MAPPINGS = {"MagikRefModCoverPic": "Magik Refmod Cover Pic",
+NODE_DISPLAY_NAME_MAPPINGS = {"MagikRefModCoverPic": "Magik Refmod Get Cover Pic",
                               "MagikRefModSetCoverPic": "Magik Refmod Set Cover Pic"}

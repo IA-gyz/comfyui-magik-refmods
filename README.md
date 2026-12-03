@@ -42,6 +42,7 @@ Copy this folder into `ComfyUI/custom_nodes/` and restart. Requirements
 | **Magik RefMod Inspect** | `magik_refmod_inspect.py` | Decode a RefMod back into pictures / sound to see what the model is given. |
 | **Magik RefMod Edit** + **Magik RefMod Store Encoder Frames** | `magik_refmod_edit.py` | Reorder / drop / add stored frames, replace the voice, edit header fields; store encoder frames into older files so Text Encode runs faster. |
 | **Magik Refmod Set Cover Pic** | `magik_refmod_cover.py` | Save an image as a RefMod's cover (`<name>.png` beside the file, the card thumbnail). Takes a file name or a bundle entry; passes the bundle through. |
+| **Magik Refmod Cover Pic** | `magik_refmod_cover.py` | Output a RefMod's cover image as `IMAGE`; falls back to the first decoded frame (H3 VAE) when no cover is saved. |
 
 ## Typical workflow
 

@@ -37,12 +37,30 @@ Copy this folder into `ComfyUI/custom_nodes/` and restart. Requirements
 | **Magik RefMod Create** | `magik_refmod_create.py` | Encode pictures / clips / a voice into one RefMod and save it under `models/magik_refmods`, with a preview image. `OUTPUT_NODE`; returns the fresh bundle too. |
 | **Magik RefMod Stack** | `magik_refmod_stack.py` | Pick saved RefMods from a thumbnail library panel on the node; per-channel weights (up to 1 = strength, above 1 = copies); token budget. Returns `(MAGIK_REF_MODS, STRING)` = mods, labels. |
 | **Magik RefMod Text Encode** | `magik_refmod_encode.py` | The apply step: presents the bundle to H3's native text/vision encoder so the prompt can cite `<Picture n>` / `<Audio n>`. Returns conditioning, the reference map, and the empty AV latent for the sampler. |
+| **Magik OPSD Refmod Text Encode** | `magik_refmod_encode.py` | Text Encode plus CodecOPSD codec pruning and VLM token drop: prunes each visual RefMod's tokens, lets the VLM read only the kept vision tokens, and attaches the keep masks for the *CodecOPSD LoRA* node. Needs the ComfyUI-CodecOPSD pack. |
 | **Magik RefMod Apply** | `magik_refmod_encode.py` | Append reference blocks to conditioning encoded elsewhere (no labels). |
 | **Magik Reference Map** | `magik_refmod_encode.py` | The labels the Text Encode will assign, without encoding — handy for an LLM prompt writer. |
 | **Magik RefMod Inspect** | `magik_refmod_inspect.py` | Decode a RefMod back into pictures / sound to see what the model is given. |
 | **Magik RefMod Edit** + **Magik RefMod Store Encoder Frames** | `magik_refmod_edit.py` | Reorder / drop / add stored frames, replace the voice, edit header fields; store encoder frames into older files so Text Encode runs faster. |
 | **Magik Refmod Set Cover Pic** | `magik_refmod_cover.py` | Save an image as a RefMod's cover (`<name>.png` beside the file, the card thumbnail). Takes a file name or a bundle entry; passes the bundle through. |
-| **Magik Refmod Get Cover Pic** | `magik_refmod_cover.py` | Output a RefMod's cover image as `IMAGE`; falls back to the first decoded frame (H3 VAE) when no cover is saved. |
+| **Magik Refmod Cover Pic** | `magik_refmod_cover.py` | Output a RefMod's cover image as `IMAGE`; falls back to the first decoded frame (H3 VAE) when no cover is saved. |
+
+## OPSD Text Encode (CodecOPSD)
+
+`Magik OPSD Refmod Text Encode` takes the same inputs as Text Encode and adds
+`codec_pruning`, `drop_rate`, `vlm_drop` and `vlm_precision`. Use it with the
+`CodecOPSD LoRA` node on the model (after your other LoRAs), exactly as in the
+ComfyUI-CodecOPSD workflows.
+
+- Install **ComfyUI-CodecOPSD** into `custom_nodes` and its `requirements.txt`
+  with ComfyUI's Python. Nothing else in this pack needs it.
+- Pictures and each picture of a stack are pruned as independent images. A clip
+  is pruned as a 24 fps video, decoded in full from its latent once; the masks
+  are cached in `input/magik/cache` (`opsdmask_*`), so prompt edits are fast.
+- Masks follow the RefMod's own stored size, not CodecOPSD's 1024-2048 picture
+  resizing, so they can differ a little from the CodecOPSD node's.
+- `codec_pruning` off with `vlm_precision` fp32 is the same as Text Encode.
+- Don't also run CodecOPSD's own Reference to Video node on the same references.
 
 ## Typical workflow
 

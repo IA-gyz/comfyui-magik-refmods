@@ -15,5 +15,6 @@ dependencies = [
 ]
 
 [tool.comfy]
+PublisherId = "IA-gyz"
 DisplayName = "Magik RefMods"
 requires-comfyui = ">=0.30.0"
